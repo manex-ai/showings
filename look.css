@@ -199,3 +199,48 @@ footer{align-items:start;flex-direction:column;gap:22px}.links{flex-wrap:wrap}.m
 .atlas .visual:before{content:'';position:absolute;inset:9% 9% 6% 5%;border:1px solid var(--accent);border-radius:50% 50% 3px 3px / 25% 25% 3px 3px}
 .atlas .visual:after{content:'';position:absolute;width:22%;top:8%;right:11%;aspect-ratio:1;pointer-events:none;background:repeating-conic-gradient(var(--accent) 0 3deg,transparent 3deg 12deg);border-radius:50%;mask-image:radial-gradient(transparent 25%,black 26%)}
 @media(max-width:800px){.atlas .scene{inset:1% 8% 12% 5%}.atlas .visual:before{inset:4% 6% 9% 7%}.atlas .visual:after{right:9%;top:2%;width:16%}}
+.drift header{background:var(--ink);color:var(--paper);border-color:#ffffff22}
+.drift .preview,.drift :is(.navcta,.maincta){background:var(--accent);color:var(--ink)}
+.drift .preview span{color:var(--ink)}
+.drift .hero{background:var(--ink);color:var(--paper);display:flex;align-items:flex-end;min-height:clamp(595px,82svh,970px)}
+.drift .lead{align-self:flex-end;width:100%;padding:8vw var(--pad) 5vw;display:grid;grid-template-columns:57% 40%;gap:0 3%;align-items:end}
+.drift .lead .over{color:var(--accent);grid-column:1/-1}
+.drift h1{grid-row:2 / 4;font-size:calc(var(--size)*1.1);margin:22px 0 0}
+.drift .heroactions{margin:20px 0 8px}
+.drift .visual{position:absolute;inset:0;z-index:-1}
+.drift .scene:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#071219ef 0%,#081515bd 28%,#0e191b21 74%)}
+.drift .cycle{top:32px;right:var(--pad);bottom:auto}
+.book .hero{display:flex;flex-direction:column;min-height:auto}
+.book .lead{display:grid;grid-template-columns:57% 40%;gap:0 3%;padding:4vw var(--pad);width:100%;align-items:end}
+.book .lead .over{grid-column:1/-1}
+.book h1{grid-row:2/4;margin:18px 0 0}
+.book .visual{margin:0 var(--pad);height:clamp(350px,36vw,600px);border-radius:var(--rd)}
+.book .heroactions{margin-top:19px}
+.harbor .hero{background:linear-gradient(90deg,var(--paper) 68%,var(--accent) 68%);grid-template-columns:48% 52%}
+.harbor .scene{inset:8% 12% 9% 2%;border-radius:0 35% 0 35%;box-shadow:12px 12px 0 var(--ink)}
+.harbor .visual:before{content:"";display:block;position:absolute;inset:3% 7% 4% 9%;border:2px solid var(--ink);border-radius:0 35% 0 35%}
+.harbor .over i{height:11px;background:var(--accent);outline:1px solid var(--ink)}
+#footprint{border:1px solid var(--line);margin:5px 0 19px;padding:12px;text-align:center;border-radius:8px}
+#footprint svg{max-width:260px;width:100%;margin:auto;display:block}
+#fitcaption{font-weight:700}
+#footprint small{display:block;font-size:13px;margin-bottom:2px}
+@media(max-width:800px){
+.drift .hero{min-height:clamp(645px,84svh,810px);justify-content:flex-end}
+.drift .visual{height:100%}
+.drift .scene:after{background:linear-gradient(0deg,#081117f5 0%,#091513c4 46%,#09111108)}
+.drift .lead,.book .lead{display:block;padding:42px var(--pad) 37px}
+.drift .heroactions,.book .heroactions{gap:18px}
+.drift .cycle{top:20px}
+.drift h1,.book h1{margin:18px 0}
+.book .visual{width:calc(100% - 2 * var(--pad))}
+.harbor .hero{background:linear-gradient(transparent 70%,var(--accent) 70%)}
+.harbor .scene{inset:0 9% 12% 6%;box-shadow:6px 6px 0 var(--ink)}
+.harbor .visual:before{inset:5% 6% 6% 11%}
+}
+@media(max-width:375px){.brand{overflow-wrap:anywhere}}
+
+@media(max-width:800px){
+.drift[data-brand="Camp Hwange"] .mainpic[src$="wild3.jpg"]{height:73%;object-position:82% center;mask-image:linear-gradient(to bottom,#000 75%,transparent)}
+.drift[data-brand="Camp Hwange"] .scene:after{background:linear-gradient(0deg,#0d1616e8 0%,#0a14136b 42%,transparent 70%)}
+.drift[data-brand="Zambezi Drift"] .mainpic[src$="marine2.jpg"]{object-position:23% center}
+}

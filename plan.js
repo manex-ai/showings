@@ -11,6 +11,9 @@ function show(n){
 $$('[data-slide]').forEach(b=>b.addEventListener('click',()=>show(slide+Number(b.dataset.slide))));
 $$('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.tried!==im.getAttribute('src')){im.dataset.tried=im.getAttribute('src');const fallback=files.find(f=>f!==im.getAttribute('src'));if(fallback&&!im.dataset.switched){im.dataset.switched='yes';im.src=fallback}}}));
 function synced(){const n=select.selectedIndex;
+if(kind==='container'){
+ const a=$('#f0'),b=$('#f1');a.value=n===1?0:Math.max(1,+a.value);b.value=n===0?0:Math.max(1,+b.value)
+}
 if(kind==='camp'){
  const a=$('#f4'),b=$('#f5'),c=$('#f7');
  a.value=n===0?0:Math.max(1,+a.value);b.value=n===1?0:Math.max(1,+b.value);
@@ -71,6 +74,40 @@ function calc(){
  case 'inspect':r=sum(0,1)+(sum(0,1)===1?' area':' areas')+' · '+val(2);if(!sum(0,1))error(0,'Include at least one area.');break;
  case 'camp':{const n=(Date.parse(val(1))-Date.parse(val(0)))/86400000;if(n<1)error(1,'Check-out must follow check-in.');else if(!sum(4,5))error(4,'Add at least one room or camping unit.');else if(N(5)&&val(7)==='No camping')error(7,'Select the type of camping setup.');else r=n+(n===1?' night':' nights')+' · '+[N(4)&&fmt(N(4)*n)+' room-nights',N(5)&&fmt(N(5)*n)+' camping unit-nights'].filter(Boolean).join(' · ');break}
  case 'gift':r=fmt(sum(0,1))+' kits · '+fmt(sum(0,1)*N(2))+' pieces';break;
+ case 'boat':case 'safari':case 'retreat':case 'trailer':{
+ const n=(Date.parse(val(1))-Date.parse(val(0)))/86400000;
+ if(!Number.isFinite(n)||n<1)error(1,'Select a later return or departure.');else {
+ const nights=n+(n===1?' night':' nights');
+ if(kind==='trailer')r=fmt(N(2)*N(3)*N(4)/1e6)+' m³ · '+N(5)+' kg · '+nights;
+ else if(kind==='safari')r=sum(2,3)+' guests · '+nights+' · '+N(5)+(N(5)===1?' outing':' outings');
+ else if(kind==='boat')r=sum(2,3)+' guests · '+nights+' · '+N(4)+(N(4)===1?' cabin':' cabins');
+ else r=nights+' · '+fmt(n*sum(2,3))+' guest-nights';
+ }break}
+ case 'desk':if(time(3)<=time(2))error(3,'Choose a finish later that day.');else r=fmt(N(0)*N(1)*(time(3)-time(2))/60)+' seat-hours · '+N(0)+' seats';break;
+ case 'nursery':{const each=Math.floor(100*N(1)/N(2)+1e-9);if(each<1)error(2,'Shorten the spacing or increase row length.');else r=fmt(N(0)*each+N(3))+' plants · '+fmt(each)+' per row + '+N(3)+' spare';break}
+ case 'trees':{const each=inputs[3].selectedIndex===0?Math.ceil(N(0)/N(1)-1e-9)+1:Math.floor(N(0)/N(1)+1e-9);r=fmt(each*N(2))+' trees · '+fmt(each)+' per line';if(each===0)error(1,'Spacing exceeds the available length.');break}
+ case 'freight':r=fmt(N(2)*N(3)/1000)+' tonnes · '+(N(2)*N(4)*N(5)*N(6)/1e6).toLocaleString('en-US',{maximumFractionDigits:4})+' m³';break;
+ case 'mart':{let i=select.selectedIndex;const mo=[250,300,400][i]*N(0);r='$'+fmt(mo*N(1))+' total · $'+fmt(mo)+'/month · '+fmt([18,24,16.5][i]*N(0))+' m²';break}
+ case 'container':{let mo=125*N(0)+200*N(1);if(!mo)error(0,'Choose at least one container.');else r='$'+fmt(mo*N(2))+' total · $'+fmt(mo)+'/month';break}
+ case 'storage':r=(N(0)*N(1)*N(2)*N(3)/1e6).toFixed(3)+' m³ · '+N(4)+(N(4)===1?' month':' months');break;
+ case 'lesson':{const n=N(1)*N(2);r=fmt(n)+(n===1?' session':' sessions')+' · '+fmt(n*N(0))+' participant places';break}
+ case 'river':if(val(0)===val(1))error(1,'Choose a different backup date.');else r=N(2)+(N(2)===1?' paddler':' paddlers')+' · '+val(5);break;
+ case 'fleet':{let n=sum(0,1,2);if(!n)error(0,'Include a vehicle.');else r=n+(n===1?' vehicle':' vehicles')+' · up to '+Math.ceil(n/N(3))+' per day';break}
+ case 'uniform':{let n=sum(0,1,2,3,4);if(!n)error(0,'Include at least one wearer.');else r=fmt(n*N(5))+' pieces · '+['S','M','L','XL','Other'].map((a,i)=>a+' '+fmt(N(i)*N(5))).join(' / ');break}
+ case 'coach':if(Date.parse(val(6))<Date.parse(val(5)))error(6,'Return cannot be before departure.');else r=sum(0,1)+' seats · '+N(2)+' bags';break;
+ case 'gear':{const a=Math.max(0,Math.ceil(N(0)/N(1))-N(3)),b=Math.max(0,N(0)-N(2));r=fmt(a)+(a===1?' tent':' tents')+' · '+fmt(b)+(b===1?' chair':' chairs');break}
+ case 'tent':r=fmt(N(0)*N(1))+' m² · '+N(2)+' guests';break;
+ case 'water':{const n=N(0)*N(1);if(N(2)>=100)error(2,'The tank is full. Enter a level below 100%.');else r=fmt(Math.round(n*(100-N(2))/100))+' L · '+fmt(n)+' L capacity';break}
+ case 'fit':{
+ let [w,d,a,b]=[0,1,2,3].map(N),ok=a<=w&&b<=d,turn=b<=w&&a<=d;
+ const view=$('#footprint');view.hidden=![w,d,a,b].every(v=>v>0&&Number.isFinite(v));
+ if(!view.hidden){
+ if(!ok&&turn)[a,b]=[b,a];
+ r=(ok&&turn?'Fits either way':ok?'Fits straight':turn?'Fits turned 90°':'Too large in both directions')+((ok||turn)?' · '+fmt(w-a)+' × '+fmt(d-b)+' cm remaining':'');
+ const scale=215/Math.max(w,d,a,b),X=v=>130-scale*v/2,Y=v=>121-scale*v/2;
+ for(const [id,u,v] of [['space',w,d],['piece',a,b]]){let rect=$('#'+id);for(let [k,m] of [['width',u*scale],['height',v*scale],['x',X(u)],['y',Y(v)]])rect.setAttribute(k,m)}
+ $('#piece').setAttribute('fill',ok||turn?'#37947e':'#c85437');$('#fitcaption').textContent=(ok||turn?'Fits':'Exceeds the space')+' · '+fmt(a)+' × '+fmt(b)+' cm';
+ }break}
  case 'park':r=sum(0,1)+' visitors';break;
  case 'gym':r=4*N(0)+' visits · '+fmt(N(0)*4*N(1)/60)+' hours';break;
  case 'ride':r=N(2)+' passengers · '+N(3)+' bags';break;
@@ -81,7 +118,18 @@ function calc(){
  const invalid=[...form.elements].some(el=>el.willValidate&&!el.validity.valid);
  $('#result').textContent=bad||(invalid||/NaN|Infinity/.test(r)?'Check the details above':r.trim());
 }
-form.oninput=calc;form.onchange=calc;calc();
+form.oninput=e=>{
+ if((kind==='camp'&&['f4','f5'].includes(e.target?.id))||(kind==='container'&&['f0','f1'].includes(e.target?.id))){
+ const a=kind==='camp'?N(4):N(0),b=kind==='camp'?N(5):N(1);
+ if(a||b){
+  const n=a&&b?2:kind==='camp'?(b?0:1):(a?0:1);
+  select.selectedIndex=n;
+  if(kind==='camp'){if(!b)inputs[7].selectedIndex=3;else if(inputs[7].selectedIndex===3)inputs[7].selectedIndex=0}
+  $$('.option').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(n===i)));$('.sidepic').src=files[n];
+ }
+ }
+ calc()
+};form.onchange=calc;calc();
 function updateLink(){
  const number=document.body.dataset.wa;$('#send').href='https://wa.me/'+number+'?text='+encodeURIComponent(message.value.trim());
  $('#send').setAttribute('aria-disabled',String(!message.value.trim()));
