@@ -10,9 +10,15 @@ function show(n){
 }
 $$('[data-slide]').forEach(b=>b.addEventListener('click',()=>show(slide+Number(b.dataset.slide))));
 $$('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.tried!==im.getAttribute('src')){im.dataset.tried=im.getAttribute('src');const fallback=files.find(f=>f!==im.getAttribute('src'));if(fallback&&!im.dataset.switched){im.dataset.switched='yes';im.src=fallback}}}));
-function synced(){const n=select.selectedIndex;$$('.option').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));$('.sidepic').src=files[n]}
+function synced(){const n=select.selectedIndex;
+if(kind==='camp'){
+ const a=$('#f4'),b=$('#f5'),c=$('#f7');
+ a.value=n===0?0:Math.max(1,+a.value);b.value=n===1?0:Math.max(1,+b.value);
+ if(n===1)c.selectedIndex=3;else if(c.selectedIndex===3)c.selectedIndex=0;
+}
+$$('.option').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));$('.sidepic').src=files[n]}
 $$('.option').forEach((b,i)=>b.addEventListener('click',()=>{select.selectedIndex=i;synced();calc();$('#planner').scrollIntoView({block:'start'})}));
-select.onchange=synced;
+select.onchange=()=>{synced();calc()};
 const date=(delta=0)=>new Date(Date.now()+7200000+86400000*delta).toISOString().slice(0,10);
 $$('[data-date]').forEach(t=>{t.min=date();t.defaultValue=t.value=date(t.dataset.date==='D'?7:t.dataset.date==='E'?10:14)});
 const lines=$('#lines'),solar=kind==='solar';
@@ -55,6 +61,16 @@ function calc(){
  case 'move':r=N(2)+' boxes · '+sum(3,4,5)+' large items';if(!sum(2,3,4,5))error(2,'Add at least one item.');break;
  case 'tyre':r=N(0)+'/'+N(1)+' R'+N(2)+' × '+N(3);break;
  case 'photo':r=duration(2,3);if(val(2)===val(3))error(3,'Select a different end time.');break;
+ case 'tour':r=sum(0,1)+' visitors · '+duration(3,4);if(time(3)>=time(4))error(4,'Choose a departure later that day.');break;
+ case 'cruise':r=sum(0,1)+(sum(0,1)===1?' place':' places')+' · '+(val(5)==='Request pickup'?'pickup requested':'own transport');break;
+ case 'flower':r='$'+fmt(N(0)*N(1))+' for '+N(0)+(N(0)===1?' arrangement':' arrangements');break;
+ case 'garden':r=fmt(N(0)*N(1))+' m² · '+N(2)+(N(2)===1?' visit':' visits')+' / month';break;
+ case 'garage':r=(val(0).trim()||'Vehicle')+' · '+val(2);break;
+ case 'valet':r=sum(0,1,2)+(sum(0,1,2)===1?' vehicle':' vehicles')+' · '+val(3);if(!sum(0,1,2))error(0,'Add at least one vehicle.');break;
+ case 'washrate':{const price=[10,15,30][select.selectedIndex];r='$'+fmt(price*N(0))+' · '+N(0)+' × $'+price;break}
+ case 'inspect':r=sum(0,1)+(sum(0,1)===1?' area':' areas')+' · '+val(2);if(!sum(0,1))error(0,'Include at least one area.');break;
+ case 'camp':{const n=(Date.parse(val(1))-Date.parse(val(0)))/86400000;if(n<1)error(1,'Check-out must follow check-in.');else if(!sum(4,5))error(4,'Add at least one room or camping unit.');else if(N(5)&&val(7)==='No camping')error(7,'Select the type of camping setup.');else r=n+(n===1?' night':' nights')+' · '+[N(4)&&fmt(N(4)*n)+' room-nights',N(5)&&fmt(N(5)*n)+' camping unit-nights'].filter(Boolean).join(' · ');break}
+ case 'gift':r=fmt(sum(0,1))+' kits · '+fmt(sum(0,1)*N(2))+' pieces';break;
  case 'park':r=sum(0,1)+' visitors';break;
  case 'gym':r=4*N(0)+' visits · '+fmt(N(0)*4*N(1)/60)+' hours';break;
  case 'ride':r=N(2)+' passengers · '+N(3)+' bags';break;
