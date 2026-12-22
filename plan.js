@@ -1,0 +1,87 @@
+'use strict';
+(()=>{
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], form=$('#plan'),kind=document.body.dataset.kind, select=$('#choice'), dialog=$('#review'), message=$('#message'),files=$$('.thumbpic').map(t=>t.getAttribute('src'));
+let slide=0;
+function show(n){
+ slide=(n+3)%3;
+ $('.mainpic').src=files[slide];
+ if($('.insetpic'))$('.insetpic').src=files[(slide+1)%3];
+ $('#position').textContent='0'+(slide+1)+' / 03';
+}
+$$('[data-slide]').forEach(b=>b.addEventListener('click',()=>show(slide+Number(b.dataset.slide))));
+$$('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.tried!==im.getAttribute('src')){im.dataset.tried=im.getAttribute('src');const fallback=files.find(f=>f!==im.getAttribute('src'));if(fallback&&!im.dataset.switched){im.dataset.switched='yes';im.src=fallback}}}));
+function synced(){const n=select.selectedIndex;$$('.option').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));$('.sidepic').src=files[n]}
+$$('.option').forEach((b,i)=>b.addEventListener('click',()=>{select.selectedIndex=i;synced();calc();$('#planner').scrollIntoView({block:'start'})}));
+select.onchange=synced;
+const date=(delta=0)=>new Date(Date.now()+7200000+86400000*delta).toISOString().slice(0,10);
+$$('[data-date]').forEach(t=>{t.min=date();t.defaultValue=t.value=date(t.dataset.date==='D'?7:t.dataset.date==='E'?10:14)});
+const lines=$('#lines'),solar=kind==='solar';
+let seq=0;
+function addline(what='',v='',w='',focus=false){
+ const id=++seq, div=document.createElement('div');div.className='line';
+ const labels=solar?['Appliance','Total watts','Hours / day']:['Room','Width (cm)','Drop (cm)'];
+ for(let i=0;i<3;i++){const label=document.createElement('label');label.textContent=labels[i];
+ const el=document.createElement('input');el.type=i?'number':'text';el.name=labels[i]+' '+id;el.defaultValue=el.value=[what,v,w][i];el.required=true;
+ if(i){el.min='0.01';el.max=solar&&i===2?'24':solar?'999999':'5000';el.step='any';el.inputMode='decimal'}else{el.maxLength=40;el.placeholder=solar?'Appliance':'Room name'}
+ label.append(el);div.append(label)}
+ const rm=document.createElement('button');rm.type='button';rm.textContent='×';rm.setAttribute('aria-label','Remove row '+id);
+ rm.onclick=()=>{if(lines.children.length>1){div.remove();lock();calc()}};div.append(rm);lines.append(div);lock();if(focus)div.querySelector('input').focus();
+}
+function lock(){const items=$$('.line button');items.forEach(b=>b.disabled=items.length<2);$('#addline').disabled=items.length>=12}
+if(lines){
+ (solar?[['Lights',40,5],['Router',12,8],['Television',80,3]]:[['Lounge',180,200],['Bedroom',140,150]]).forEach(a=>addline(...a));
+ $('#addline').onclick=()=>{addline('','','',true);calc()}
+}
+const inputs=$$('#inputs input,#inputs select'),val=i=>inputs[i].value,N=i=>Number(val(i)||0),time=i=>{const [h,m]=val(i).split(':').map(Number);return h*60+m},duration=(a,b)=>{const t=(time(b)-time(a)+1440)%1440;return Math.floor(t/60)+'h '+(t%60?t%60+'min':'')},fmt=n=>Number(n.toFixed(2)).toLocaleString('en-US');
+function calc(){
+ for(let el of form.elements)el.setCustomValidity('');
+ let r='',bad='';
+ const sum=(...ix)=>ix.reduce((s,i)=>s+N(i),0);
+ function error(i,reason){bad=reason;inputs[i].setCustomValidity(reason)}
+ switch(kind){
+ case 'car':{const t=(Date.parse(val(2))-Date.parse(val(0)))/60000+time(3)-time(1);if(t<=0)error(2,'Choose a return after pickup.');else r=Math.floor(t/1440)+'d '+Math.floor(t%1440/60)+'h '+(t%60?t%60+'min':'');break}
+ case 'stay':{const n=(Date.parse(val(1))-Date.parse(val(0)))/86400000;if(n<1)error(1,'Check-out must follow check-in.');else r=n+' night'+(n>1?'s':'')+' · '+n*N(4)+' room-night'+(n*N(4)>1?'s':'');break}
+ case 'clean':r=fmt(N(2)*N(3))+' m² across '+N(3)+' visits';break;
+ case 'wash':r=sum(0,1,2,3)+' pieces';if(!sum(0,1,2,3))error(0,'Include at least one piece.');break;
+ case 'soft':r=N(0)+' seats · '+sum(1,2,3)+' other items';if(!sum(0,1,2,3))error(0,'Include at least one item.');break;
+ case 'event':r=Math.ceil(N(0)/N(1))+' tables · '+sum(0,2)+' chairs · '+N(0)+' settings';break;
+ case 'sound':r=duration(4,5);if(val(4)===val(5))error(5,'Choose a different finish time.');break;
+ case 'cater':r=sum(0,1)+' people · '+(sum(0,1)-N(2))+' standard meals';if(N(2)>sum(0,1))error(2,'Special meals cannot exceed the guest count.');break;
+ case 'print':r=fmt(N(0)*N(1))+' units';break;
+ case 'spa':r=N(0)+' guest'+(N(0)>1?'s':'')+' · '+val(3)+' available';break;
+ case 'solar':case 'blinds':{let n=0;for(let l of $$('.line')){const [a,b,c]=l.querySelectorAll('input');n+=Number(b.value)*Number(c.value)}
+ r=solar?(n/1000).toFixed(3)+' kWh / day':lines.children.length+' windows · '+fmt(n/10000)+' m²';break}
+ case 'courier':r=fmt(N(2)*N(3))+' kg · '+(N(2)*N(4)*N(5)*N(6)/1e6).toFixed(3)+' m³';break;
+ case 'move':r=N(2)+' boxes · '+sum(3,4,5)+' large items';if(!sum(2,3,4,5))error(2,'Add at least one item.');break;
+ case 'tyre':r=N(0)+'/'+N(1)+' R'+N(2)+' × '+N(3);break;
+ case 'photo':r=duration(2,3);if(val(2)===val(3))error(3,'Select a different end time.');break;
+ case 'park':r=sum(0,1)+' visitors';break;
+ case 'gym':r=4*N(0)+' visits · '+fmt(N(0)*4*N(1)/60)+' hours';break;
+ case 'ride':r=N(2)+' passengers · '+N(3)+' bags';break;
+ case 'cake':r=sum(0,1)+' servings';break;
+ case 'venue':r=N(2)+' guests · '+duration(4,5);if(val(4)===val(5))error(5,'Select a different end time.');if(val(0)===val(1))error(1,'Choose a different backup date.');break;
+ case 'learn':{let w=Math.ceil(N(0)/N(1));r=w+' week'+(w===1?'':'')+' of lessons';break}
+ }
+ const invalid=[...form.elements].some(el=>el.willValidate&&!el.validity.valid);
+ $('#result').textContent=bad||(invalid||/NaN|Infinity/.test(r)?'Check the details above':r.trim());
+}
+form.oninput=calc;form.onchange=calc;calc();
+function updateLink(){
+ const number=document.body.dataset.wa;$('#send').href='https://wa.me/'+number+'?text='+encodeURIComponent(message.value.trim());
+ $('#send').setAttribute('aria-disabled',String(!message.value.trim()));
+}
+form.onsubmit=ev=>{
+ ev.preventDefault();calc();if(!form.reportValidity())return;
+ const out=['Hello '+document.body.dataset.brand+', could you confirm availability and pricing for '+select.value.toLowerCase()+'?',''];
+ for(let el of inputs)if(el.value.trim())out.push(el.name+' — '+el.value.trim());
+ for(let line of $$('.line')){const [client,amount,extra]=[...line.querySelectorAll('input')].map(n=>n.value);out.push(client+' — '+amount+(solar?' W × ':' × ')+extra+(solar?' hours/day':' cm'))}
+ out.push('',$('.total span').textContent+' — '+$('#result').textContent);
+ if(form.elements.Notes.value.trim())out.push(form.elements.Notes.value.trim());out.push('Thank you.');
+ message.value=out.join('\n');updateLink();$('#status').textContent='Nothing has been sent.';dialog.showModal();dialog.scrollTop=0;
+};
+message.oninput=updateLink;
+$('#send').onclick=ev=>{if(!message.value.trim())ev.preventDefault()};
+$('#edit').onclick=$('.close').onclick=()=>dialog.close();
+$('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(message.value);ok=true}catch{message.focus();message.select();try{ok=document.execCommand('copy')}catch{}}
+ $('#status').textContent=ok?'Copied. Nothing has been sent.':'Select the message above and copy it.'};
+})();
